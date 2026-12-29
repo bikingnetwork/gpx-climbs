@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find the climbs in a GPX file · gpx-climbs</title>
+<meta name="description" content="Open a GPX or TCX file and see every climb in it: where it starts, how long and how steep it is. Runs in your browser, open source.">
+<link rel="canonical" href="https://bikingnetwork.github.io/gpx-climbs/">
+<link rel="stylesheet" href="style.css">
+<style>svg{display:block;width:100%;height:220px;margin:18px 0 4px}#drop{border:1px dashed #b9c0c9;border-radius:14px;padding:22px}#drop.on{border-color:var(--hot)}.scale{display:flex;justify-content:space-between;color:var(--soft);font-size:13px}</style>
+<main>
+<h1>Which climbs are in this ride?</h1>
+<p class="lead">Open a GPX or TCX file. The page finds every climb, its length and its gradient. The file is read in your browser and is not sent anywhere.</p>
+<div id="drop"><div class="row" style="margin:0"><label class="btn main" style="color:#fff;font-size:16px">Open a file<input id="file" type="file" accept=".gpx,.tcx" hidden></label><button class="btn" id="sample">Show the Sella Ronda</button></div></div>
+<p id="note" role="status" style="margin-top:14px"></p>
+<div id="out" hidden>
+<svg id="chart" viewBox="0 0 860 220" preserveAspectRatio="none" role="img" aria-label="Elevation profile, climbs highlighted"></svg>
+<div class="scale"><span id="low"></span><span id="len"></span></div>
+<div class="scroll"><table><thead><tr><th>Starts at<th>Length<th>Gain<th>Average<th>Steepest 500 m<th>Top<th>Category</thead><tbody id="rows"></tbody></table></div>
+</div>
+<h2>Use it in your code</h2>
+<p><code>npm install github:bikingnetwork/gpx-climbs</code></p>
+<p>The source, the options and the way climbs are found are on <a href="https://github.com/bikingnetwork/gpx-climbs">GitHub</a>. MIT licence.</p>
+<footer>Made by <a href="https://biking.network">Biking Network</a>. To draw or change a route, or to add missing heights, use the <a href="https://biking.network/gpx/">GPX editor</a>.</footer>
+</main>
+<script type="module">
+import { findClimbs, parseTrack, profile } from './index.js';
+import { sella } from './sample.js';
+const $ = (id) => document.getElementById(id);
+function show(points, name) {
+  const line = profile(points), climbs = findClimbs(points);
+  $('out').hidden = line.length < 2;
+  if (line.length < 2) { $('note').textContent = points.length ? `${name} has no heights, so there is nothing to measure.` : `${name} has no track in it.`; return; }
+  $('note').textContent = `${name}: ${climbs.length === 1 ? '1 climb' : climbs.length ? `${climbs.length} climbs` : 'no climbs of 50 m or more'}`;
+  const km0 = line[0].km, km1 = line.at(-1).km, e = line.map((p) => p.ele), low = e.reduce((a, b) => Math.min(a, b)), top = e.reduce((a, b) => Math.max(a, b));
+  const X = (km) => ((km - km0) / (km1 - km0)) * 860, Y = (m) => 212 - ((m - low) / Math.max(60, top - low)) * 200;
+  const every = Math.max(1, Math.floor(line.length / 1500));
+  const area = (a, b) => { const part = line.filter((p, i) => p.km >= a && p.km <= b && (i % every === 0)); return part.length ? `M${X(part[0].km)},220${part.map((p) => `L${X(p.km).toFixed(1)},${Y(p.ele).toFixed(1)}`).join('')}L${X(part.at(-1).km)},220Z` : ''; };
+  $('chart').innerHTML = `<path d="${area(km0, km1)}" fill="#dfe3e8"/>${climbs.map((c) => `<path d="${area(c.startKm, c.endKm)}" fill="#ff4f17"/>`).join('')}`;
+  $('low').textContent = `${Math.round(low)} to ${Math.round(top)} m`; $('len').textContent = `${(km1 - km0).toFixed(1)} km`;
+  $('rows').innerHTML = climbs.map((c) => `<tr><td>${c.startKm.toFixed(1)} km<td>${c.lengthKm.toFixed(1)} km<td>${c.gainM} m<td>${c.avgGrade}%<td>${c.maxGrade}%<td>${c.topEleM} m<td>${c.category ?? ''}`).join('');
+}
+const read = async (file) => file && show(parseTrack(await file.text()), file.name);
+$('file').onchange = (e) => read(e.target.files[0]);
+$('sample').onclick = () => show(sella, 'Sella Ronda');
+const drop = $('drop');
+for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, (e) => { e.preventDefault(); drop.classList.toggle('on', t === 'dragover'); if (t === 'drop') read(e.dataTransfer.files[0]); });
+</script>
+</html>
