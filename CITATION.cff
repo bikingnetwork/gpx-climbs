@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: If you use this software in your work, please cite it as below.
+title: "gpx-climbs: find and rank the climbs in a GPX or TCX file"
+type: software
+authors:
+  - name: Biking Network
+    website: https://biking.network
+version: 1.0.0
+date-released: 2026-12-29
+license: MIT
+url: https://bikingnetwork.github.io/gpx-climbs/
+repository-code: https://github.com/bikingnetwork/gpx-climbs
+abstract: Finds the climbs in a GPS track and gives the length, height gain, average and steepest gradient and category of each. JavaScript without dependencies, for the browser and Node.
+keywords:
+  - cycling
+  - elevation profile
+  - gradient
+  - GPX
